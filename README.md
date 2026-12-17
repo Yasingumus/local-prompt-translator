@@ -1,52 +1,50 @@
-# Local Prompt Translator
+# Prompt Translator
 
-**Set it up by pasting this into Claude Code, Antigravity or Codex:**
+Type a rough idea. Your AI asks a few good questions, turns your answers into a strong
+prompt, and then does the work. Works in Claude Code, Antigravity and Codex.
+
+There is no app, no API key and nothing running in the background. It is two small text
+files that your AI reads.
+
+## Install
+
+Paste this into Claude Code, Antigravity or Codex:
 
 ```text
-Read `SETUP.md` from this GitHub repo and walk me through setting up the Local Prompt Translator on my computer: https://github.com/Yasingumus/local-prompt-translator
+Install the two skills from https://github.com/Yasingumus/local-prompt-translator for me. Follow "Where the files go" in its README.
 ```
 
-You type a rough idea. It interviews you with a few good multiple-choice questions, writes a
-strong prompt from your answers, and your AI builds from that. It runs on free AI models
-through [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi).
+Then open a **new** chat.
 
-## Use it in your AI
+## Use
 
 | | Claude Code and Antigravity | Codex |
 |---|---|---|
-| Questions, show the prompt, wait for OK | `/tp your idea` | `$tp your idea` |
-| Questions, then start right away | `/t your idea` | `$t your idea` |
+| Questions, show the prompt, wait for your OK | `/tp your idea` | `$tp your idea` |
+| Questions, show the prompt, start right away | `/t your idea` | `$t your idea` |
 
-- **The questions fit the job:** 5 to 8 for a new website or app, 3 to 5 for a new feature, and
-  none to 3 for a small fix. Each has ready choices with a recommended one first, and you can
-  always type your own answer.
-- **Show what you mean:** for anything visual it asks for screenshots, links or animations, and
-  tells the AI to follow them.
-- **Your exact words** are always added to the prompt, and they win over the rewrite.
-- **If the translator is off or out of free requests,** the AI says so and works from your own
-  words.
+Try it with `/tp i want to make a burger website`.
 
-The app has to be running. Start it with `start.bat` on Windows, or `sh start.command` on
-macOS and Linux. It opens http://localhost:4141.
+- A new website or app gets 5 to 8 questions, a new feature 3 to 5, and a small fix 0 to 2.
+- Every question has ready choices, with the recommended one first. You can always type your
+  own answer.
+- For anything visual, it asks for screenshots, clips or links.
+- It uses your normal Claude, Antigravity or Codex plan.
 
-## The page at localhost:4141
+## Where the files go
 
-- **AI Commands:** install or remove the commands, and choose how much they ask.
-- **Projects:** describe a project once and give its folder. The commands then use it whenever
-  you work in that folder. Without one they use the start of `CLAUDE.md` or `AGENTS.md`.
-- **Model:** starts on Gemini 3.5 Flash-Lite. If it is busy or out of free requests, another
-  free model takes over.
+Copy the folders `skills/t` and `skills/tp` from this repository into the skills folder of
+each app that the user has:
 
-## Your data
+| App | Folder |
+|---|---|
+| Claude Code | `~/.claude/skills/` |
+| Antigravity | `~/.gemini/config/skills/` |
+| Codex | `~/.agents/skills/` |
 
-- Your idea, answers and project details go through FreeLLMAPI to free online AI services. Some
-  may use them to train their models, so leave out anything private.
-- Your key is saved in `config.local.json`, and your projects and history in `data/`. Git
-  ignores both. The page cannot read the key back.
+On Windows, `~` is `C:\Users\<name>`. If a folder named `t` or `tp` is already there and it is
+not from this repository, ask the user before you replace it.
 
-## Remove it
-
-Choose **Remove All** on the page, then delete this folder. Only the `t` and `tp` commands
-that it installed are deleted.
+To remove the commands, delete those `t` and `tp` folders.
 
 MIT licensed. See [LICENSE](LICENSE).
