@@ -1,0 +1,18 @@
+# The FreeLLMAPI key. Never commit it.
+config.local.json*
+
+# Personal data: projects, history and settings are never shared.
+data/*
+!data/projects/
+data/projects/*
+!data/projects/_example.json
+
+.claude/
+.agents/
+node_modules/
+.env*
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+desktop.ini

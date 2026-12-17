@@ -1,0 +1,8 @@
+{
+  "name": "Example: bakery website",
+  "overview": "A small website for a neighbourhood bakery. Visitors check opening hours and order bread for pick-up.",
+  "stack": "Plain HTML, CSS and JavaScript. Hosted on Netlify.",
+  "rules": "No frameworks. Must work well on phones. Keep all text in English and Dutch.",
+  "focus": "The order form for pick-up.",
+  "folder": ""
+}

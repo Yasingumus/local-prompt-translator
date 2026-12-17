@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Local Prompt Translator</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='%23dce8e4' d='M0 0h8v16H0z'/><path fill='%230e3a40' d='M8 0h8v16H8z'/></svg>">
+<style>
+  :root {
+    --mist: #dce8e4; --paper: #f7faf9; --petrol: #0e3a40; --deep: #092a2f;
+    --ink: #12282b; --soft: #47605f; --pale: #cfe3df; --marigold: #f5b82e; --brick: #a3341f;
+    --head: Bahnschrift, "DIN Alternate", "Segoe UI", sans-serif;
+    --body: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    --code: "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 var(--body); color: var(--ink); background: var(--petrol); }
+  button, select, input, textarea { font: inherit; color: inherit; }
+  h1, h2 { font-family: var(--head); font-stretch: 85%; font-weight: 600; line-height: 1.1; margin: 0; }
+  h1 { font-size: 2.1rem; }
+  h2 { font-size: 1.35rem; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid var(--marigold); outline-offset: 2px; }
+
+  main { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr) auto; height: 100vh; }
+  .pane { display: flex; flex-direction: column; gap: 18px; padding: 20px clamp(18px, 3vw, 44px) 28px; overflow-y: auto; min-width: 0; }
+  .rough { background: var(--mist); }
+  .done { background: var(--petrol); color: var(--pale); }
+  .bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 40px; }
+  .bar label { color: var(--soft); }
+  .done .bar { justify-content: flex-end; }
+  .done .bar label, .done .hint { color: #a3c4be; }
+  .bar select { max-width: 230px; }
+
+  select, .quiet { height: 38px; border: 0; border-radius: 6px; padding: 0 12px; background: rgb(14 58 64 / .1); cursor: pointer; }
+  .quiet:hover, select:hover { background: rgb(14 58 64 / .18); }
+  .done select, .done .quiet { background: rgb(207 227 223 / .13); color: #fff; }
+  .done select:hover, .done .quiet:hover { background: rgb(207 227 223 / .23); }
+  option { color: var(--ink); background: #fff; }
+  button:disabled, select:disabled { opacity: .5; cursor: default; }
+
+  .go { min-height: 46px; padding: 8px 22px; border: 0; border-radius: 6px; background: var(--petrol); color: #fff; font-weight: 600; cursor: pointer; }
+  .go:hover:enabled { background: var(--deep); }
+  .send { background: var(--marigold); color: var(--deep); }
+  .send:hover:enabled { background: #ffcb52; }
+
+  #idea { flex: 1 0 190px; resize: vertical; border: 0; border-radius: 4px; padding: 18px 20px; background: var(--paper); font-size: 1.15rem; line-height: 1.55; }
+  ::placeholder { color: #5f7674; opacity: 1; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  legend { padding: 0 0 6px; color: var(--soft); }
+  .choices { display: flex; flex-wrap: wrap; gap: 14px 36px; }
+  .switch { display: inline-flex; border-radius: 6px; background: rgb(14 58 64 / .1); }
+  .switch label { position: relative; cursor: pointer; }
+  .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .switch span { display: block; padding: 8px 15px; border-radius: 6px; }
+  .switch input:checked + span { background: var(--petrol); color: #fff; }
+  .switch input:focus-visible + span { outline: 3px solid var(--marigold); outline-offset: 2px; }
+  .actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .hint { color: var(--soft); margin: 0; font-size: .92rem; }
+
+  #questions { display: flex; flex-direction: column; gap: 16px; }
+  #questions ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+  #questions fieldset { padding: 14px 16px 16px; border-radius: 6px; background: rgb(14 58 64 / .07); }
+  #questions legend { float: left; width: 100%; padding: 0 0 10px; color: var(--ink); font-weight: 600; }
+  .option { clear: both; display: flex; gap: 10px; align-items: start; padding: 8px 10px; border-radius: 4px; cursor: pointer; }
+  .option:hover { background: rgb(14 58 64 / .08); }
+  .option:has(:checked) { background: var(--paper); }
+  .option input { flex: none; width: 17px; height: 17px; margin: 4px 0 0; accent-color: var(--petrol); }
+  .option small { display: block; color: var(--soft); }
+  #questions .field { margin-top: 8px; }
+  .field { width: 100%; border: 0; border-radius: 4px; padding: 10px 14px; background: var(--paper); resize: vertical; }
+
+  #output { color-scheme: dark; flex: 1 0 300px; resize: none; border: 0; border-radius: 4px; padding: 20px 22px; background: var(--deep); color: #eaf4f1; font: .95rem/1.6 var(--code); }
+  #output::placeholder { color: #8fb3ad; font-family: var(--body); }
+  .check { display: flex; gap: 9px; align-items: center; cursor: pointer; }
+  .check input { width: 18px; height: 18px; accent-color: var(--marigold); }
+  #working { height: 4px; margin: -8px 0; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--marigold), transparent) 0 0 / 40% 100% no-repeat; animation: slide 1.3s linear infinite; }
+  @keyframes slide { from { background-position: -70% 0; } to { background-position: 170% 0; } }
+
+  .commands { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 30px; padding: 14px clamp(18px, 3vw, 44px); background: var(--deep); color: var(--pale); }
+  .commands h2 { font-size: 1.15rem; }
+  .commands ul { display: flex; flex-wrap: wrap; gap: 10px 26px; margin: 0; padding: 0; list-style: none; }
+  .commands li { display: flex; align-items: center; gap: 10px; }
+  .commands li p { margin: 0; line-height: 1.25; }
+  .commands li small { display: block; color: #a3c4be; }
+  .commands li.on small { color: var(--marigold); }
+  .commands .quiet { background: rgb(207 227 223 / .13); color: #fff; }
+  .commands .quiet:hover:enabled { background: rgb(207 227 223 / .23); }
+  .toggle { position: relative; flex: none; width: 42px; height: 24px; border: 0; border-radius: 12px; background: rgb(207 227 223 / .28); cursor: pointer; }
+  .toggle::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .toggle[aria-checked="true"] { background: var(--marigold); }
+  .toggle[aria-checked="true"]::after { left: 21px; background: var(--deep); }
+  .strict { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+  .strict legend { float: left; padding: 8px 12px 0 0; color: #a3c4be; }
+  .strict .switch { background: rgb(207 227 223 / .13); }
+  .strict .switch input:checked + span { background: var(--pale); color: var(--deep); }
+
+  #message { position: fixed; left: 50%; bottom: 88px; translate: -50% 0; width: max-content; max-width: min(620px, 92vw); display: flex; gap: 14px; align-items: start; padding: 13px 16px; border-radius: 6px; background: #fff; color: var(--ink); box-shadow: 0 6px 28px rgb(0 0 0 / .35); white-space: pre-line; z-index: 5; }
+  #message.error { background: var(--brick); color: #fff; }
+  #message button { border: 0; background: none; padding: 0; cursor: pointer; text-decoration: underline; }
+
+  dialog { border: 0; border-radius: 8px; padding: 26px 28px; width: min(620px, 94vw); max-height: 92vh; color: var(--ink); background: var(--mist); }
+  dialog::backdrop { background: rgb(5 25 28 / .7); }
+  dialog form { display: grid; gap: 14px; }
+  dialog form > label { display: grid; gap: 5px; font-weight: 600; }
+  dialog small { font-weight: 400; color: var(--soft); }
+  #historyList { display: grid; gap: 6px; max-height: 60vh; overflow-y: auto; margin: 16px 0; padding: 4px; }
+  #historyList button { text-align: left; border: 0; border-radius: 4px; padding: 10px 14px; background: var(--paper); cursor: pointer; }
+  #historyList button:hover { background: #fff; }
+  #historyList strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .check small { display: block; }
+  dialog .check { align-items: start; }
+  dialog .check input { flex: none; margin: 3px 0 0; accent-color: var(--petrol); }
+  .joined { display: flex; gap: 8px; }
+  .joined .field { flex: 1; min-width: 0; }
+  .joined .quiet { height: auto; }
+  #connectDialog p { margin: 0; }
+  #connectDialog .actions { margin-top: 4px; }
+  #connectStatus { min-height: 1.5em; font-weight: 600; white-space: pre-line; }
+  #connectStatus.good { padding: 10px 14px; border-radius: 4px; background: #1b6b3f; color: #fff; }
+  #connectStatus.bad { color: var(--brick); }
+
+  @media (max-width: 860px) {
+    main { grid-template-columns: 1fr; grid-template-rows: none; height: auto; }
+    .strict { margin-left: 0; }
+    .pane { overflow: visible; }
+    .done .bar { justify-content: flex-start; }
+  }
+  @media (prefers-reduced-motion: reduce) { #working { animation: none; background: var(--marigold); } .toggle::after { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <section class="pane rough" aria-labelledby="roughTitle">
+    <div class="bar">
+      <label for="project">Project</label>
+      <select id="project"></select>
+      <button class="quiet" id="editProject">Edit</button>
+      <button class="quiet" id="newProject">New project</button>
+    </div>
+
+    <h1 id="roughTitle">What do you want done?</h1>
+    <textarea id="idea" aria-labelledby="roughTitle" placeholder="Say it however it comes out. Half sentences are fine."></textarea>
+
+    <div class="choices">
+      <fieldset>
+        <legend>For</legend>
+        <div class="switch">
+          <label><input type="radio" name="target" value="claude" checked><span>Claude</span></label>
+          <label><input type="radio" name="target" value="antigravity"><span>Antigravity</span></label>
+          <label><input type="radio" name="target" value="codex"><span>Codex</span></label>
+          <label><input type="radio" name="target" value="general"><span>General</span></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>First</legend>
+        <div class="switch">
+          <label><input type="radio" name="mode" value="deep" checked><span>Deep Clarify</span></label>
+          <label><input type="radio" name="mode" value="quick"><span>Quick Compile</span></label>
+        </div>
+      </fieldset>
+    </div>
+
+    <div class="actions">
+      <button class="go" id="start"></button>
+      <button class="quiet" id="skip">Skip &amp; Compile</button>
+      <p class="hint">Ctrl+Enter</p>
+    </div>
+
+    <div id="questions" hidden>
+      <h2>A few things to settle</h2>
+      <ol></ol>
+      <div class="actions">
+        <button class="go" id="answer"></button>
+        <p class="hint">Unanswered questions use the recommended choice.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="pane done" aria-labelledby="doneTitle">
+    <div class="bar">
+      <label for="model">Model</label>
+      <select id="model"></select>
+      <button class="quiet" id="openSettings">Settings</button>
+      <button class="quiet" id="openHistory">History</button>
+    </div>
+
+    <h1 id="doneTitle">Prompt for Claude</h1>
+    <div id="working" role="status" aria-label="The model is working" hidden></div>
+    <textarea id="output" aria-labelledby="doneTitle" spellcheck="false" placeholder="Your finished prompt appears here. You can edit it before sending."></textarea>
+
+    <div class="actions">
+      <label for="destination">Send to</label>
+      <select id="destination"></select>
+      <button class="go send" id="send">Send</button>
+      <button class="quiet" id="copy">Copy Prompt</button>
+      <button class="quiet" id="stop" hidden>Stop</button>
+    </div>
+    <label class="check"><input type="checkbox" id="auto"> Send automatically when the prompt is ready</label>
+    <p class="hint" id="destinationHint"></p>
+    <p class="hint" id="writtenBy" hidden></p>
+  </section>
+
+  <section class="commands" aria-labelledby="commandsTitle">
+    <h2 id="commandsTitle">AI Commands</h2>
+    <ul id="tools"></ul>
+    <button class="quiet" id="installAll" disabled>Install All</button>
+    <fieldset class="strict" title="How easily /t and /tp ask you questions before they start">
+      <legend>Clarify Strictness</legend>
+      <div class="switch">
+        <label><input type="radio" name="strictness" value="often"><span>Ask Often</span></label>
+        <label><input type="radio" name="strictness" value="balanced" checked><span>Balanced</span></label>
+        <label><input type="radio" name="strictness" value="minimal"><span>Minimal</span></label>
+      </div>
+    </fieldset>
+  </section>
+</main>
+
+<div id="message" role="alert" hidden><span></span><button>Dismiss</button></div>
+
+<dialog id="projectDialog" aria-labelledby="projectTitle">
+  <form method="dialog">
+    <h2 id="projectTitle">Edit project</h2>
+    <p class="hint">Keep it short. The model reads about 600 tokens of this, so put the most important rules first.</p>
+    <label>Name <input class="field" name="name" required maxlength="80"></label>
+    <label>Overview <textarea class="field" name="overview" rows="2" placeholder="What it is and who it is for"></textarea></label>
+    <label>Tech stack and tools <textarea class="field" name="stack" rows="2"></textarea></label>
+    <label>Rules and constraints <textarea class="field" name="rules" rows="3" placeholder="Things the AI must always or never do"></textarea></label>
+    <label>Current focus <textarea class="field" name="focus" rows="2"></textarea></label>
+    <label>Folder on this computer <input class="field" name="folder" placeholder="C:\Code\my-app">
+      <small>/t and /tp use this project when you work in this folder or inside it. Claude Code opens here too.</small></label>
+    <div class="actions"><button class="go" value="save">Save project</button><button class="quiet" value="cancel" formnovalidate>Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog id="settingsDialog" aria-labelledby="settingsTitle">
+  <form method="dialog">
+    <h2 id="settingsTitle">Settings</h2>
+    <div class="actions">
+      <p class="hint" id="keyStatus"></p>
+      <button type="button" class="quiet" id="changeKey">Change Key</button>
+    </div>
+    <label class="check"><input type="checkbox" id="webSearch"> <span>Web Search (Gemini), paid Gemini key only
+      <small>Lets the model look up facts with Google. Needs a Gemini model in the Model list.</small></span></label>
+    <div class="actions"><button class="go">Save settings</button></div>
+  </form>
+</dialog>
+
+<dialog id="connectDialog" aria-labelledby="connectTitle">
+  <form method="dialog" autocomplete="off">
+    <h2 id="connectTitle">Connect FreeLLMAPI</h2>
+    <p>Click the FreeLLMAPI icon near the clock, choose <strong>Copy Key</strong>, and paste the key here.</p>
+    <label for="key">FreeLLMAPI key</label>
+    <div class="joined">
+      <input class="field" id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="freellmapi-..." data-1p-ignore data-lpignore="true">
+      <button type="button" class="quiet" id="showKey" aria-controls="key">Show</button>
+    </div>
+    <p id="connectStatus" role="status"></p>
+    <div class="actions">
+      <button class="go" id="connect" value="connect">Save &amp; Connect</button>
+      <button type="button" class="quiet" id="notNow">Not now</button>
+    </div>
+    <p class="hint">The key stays in a file on this computer, and this page cannot read it back.</p>
+    <p class="hint">FreeLLMAPI sends your prompts to free online AI services, and some may train on them. Leave out anything private.</p>
+    <p class="hint">No FreeLLMAPI yet? <a href="https://github.com/tashfeenahmed/freellmapi" target="_blank" rel="noreferrer">Get it here</a>.</p>
+  </form>
+</dialog>
+
+<dialog id="historyDialog" aria-labelledby="historyTitle">
+  <h2 id="historyTitle">History</h2>
+  <div id="historyList"></div>
+  <form method="dialog"><button class="quiet">Close</button></form>
+</dialog>
+
+<script src="/app.js"></script>
+</body>
+</html>
