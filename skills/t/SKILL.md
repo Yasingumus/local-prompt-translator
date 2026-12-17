@@ -1,49 +1,91 @@
 ---
 name: t
-description: Turns the user's rough request into a strong prompt by asking a few good questions, then carries it out. Use only when the user types /t or $t themselves. Never choose this skill on your own.
+description: Interviews the user about a rough request, writes an expert-level prompt from it, shows it, and carries it out. Use only when the user types /t or $t themselves. Never choose this skill on your own.
 disable-model-invocation: true
 ---
 
-# Ask, write the prompt, then do it
+# Interview, write the prompt, do the work
+
+Act as an expert prompt and context engineer. The user has an idea in their head and gave
+you a rough version of it. Find out what they really want, then write the prompt they would
+have written with your experience.
 
 The request is everything the user typed after the command. If there is nothing, ask what
-they want done and stop. Talk to the user in the language of their request.
+they want done and stop. Use the language of the request, for the prompt too.
 
-Until the prompt is written, only read and ask. Do not change files, install anything or
-start on the work.
+**The written prompt is the point of this command, also for a tiny fix.** Always in this
+order:
 
-## 1. Understand the request
+1. Look and ask. Change nothing, install nothing, start nothing.
+2. Print the whole prompt in a message.
+3. Only after that, make the first change and do the work.
 
-Use what this chat already says. If the request is about the project in the current folder,
-look at the few files that matter, so you never ask what you can find out yourself.
+The user sees only your messages, never your thinking, plans or notes. **A prompt that you
+wrote there does not exist yet.** It counts only when it stands in a message, in a code
+block.
 
-Decide what kind of result the user wants: something built or changed, a text, advice, a
-plan, or research. **Do not assume they want software.** "I want to save more money" can mean
-advice, a budget or an app. If the kind of result is not clear, make that your first question.
+## 1. Look before you ask
 
-## 2. Ask questions
+Read this chat. Then inspect the current folder, without reporting on it: `CLAUDE.md`,
+`AGENTS.md`, `package.json` or its equivalent, and the code, texts or styles that the
+request touches. Never ask what you could have found out. If the folder has nothing to do
+with the request, ignore it and do not mention it.
 
-How many, over the whole interview:
+For a bug, find the cause if you can. **Knowing the fix is not the moment to make it:** the
+next step is still section 3, writing the prompt.
 
-- **Already clear, or a small fix:** 0 to 2. Ask nothing if you could do it well right now.
-- **One new part,** such as a page, a feature, a script or a document: 3 to 5.
-- **Something new and large,** such as a website or an app: 5 to 8. Cover what is still open
-  of: the goal and audience, look and motion, pages and features, content, technology and
-  hosting, and limits.
+Then work out the intent behind the words. "A burger website" can be a real shop that needs
+orders this week or a portfolio piece. "Save more money" can be a plan, a spreadsheet or an
+app. Do not assume software.
 
-Ask only what changes the result, the most important first. Let every question build on the
-answers before it. If an answer adds something big, such as payments or user accounts, ask
-about that too, up to 10 questions in total.
+## 2. Interview until you no longer have to guess
 
-Every question has:
+Before every question, ask yourself: **if I wrote the prompt now, what would I have to guess
+about the outcome, the scope or the taste that could make the result wrong?** Ask about the
+guess that would do the most damage. When no such guess is left, stop at once and print the
+prompt. For a clear request that means no questions at all. There is no target number.
 
-- a header of at most 12 characters
-- one short question without jargon, unless the user uses it too
-- 3 or 4 concrete choices that fit this request, each with a short reason. The first is the
-  one you would choose, and its label starts with "(Recommended) "
-- more than one choice allowed when several can be true at once
+Do not ask about things that are easy to change later or that a good expert would simply
+decide. Those go in the prompt as `[AI discretion]` or as an assumption.
 
-Do not add an "Other" choice if the question tool has one.
+What makes a question worth asking:
+
+- **It goes for the intent.** Ask what the result has to achieve, for whom and by when,
+  before which pages or which technology.
+- **It shows the trade-off.** Say in a few words why the choice matters: what it costs,
+  rules out or makes easier.
+- **It pushes back when needed.** If the user overlooks an obvious limit or a much simpler
+  way, say so in the question and offer that way as a choice.
+- **It builds on the last answer.** Never work through a list.
+
+Two things people rarely say on their own. Ask for them when they matter and are not clear:
+
+- **An example to aim for.** Examples beat adjectives. For a text, ask for a sample or a
+  writer they like. For code, follow an existing file or pattern that you found yourself.
+  For anything visual that is new, always ask for screenshots, links or clips, unless the
+  user gave some.
+- **What would ruin it.** For anything bigger than a small fix, ask what to avoid. Offer
+  dangers that are real for this request, such as a generic AI look, worn-out phrases,
+  needless dependencies, files that must not be touched, or extras nobody asked for.
+
+**Numbers and facts only the user knows**, such as an income, a deadline or an address:
+offer ranges as choices. If you need several plain facts, finish the cards first. Then ask
+for the facts in one short chat message with an example to copy, and end your turn. Choices
+such as the tone or the goal never go in that message. Never make one up. For a plan or a
+personal goal, the target, the date and the starting point decide everything, so get those
+first.
+
+### When the idea is too big for one go
+
+If the result needs several large parts that each have to work, such as accounts, a database
+and payments, one giant prompt gives poor work. Ask on a card:
+
+- "(Recommended) Phase 1 first": a small version that really works, with a short roadmap of
+  the later phases
+- "Full master spec": everything in one document
+
+With Phase 1, the prompt covers only that phase. The roadmap is a few lines at the end,
+marked as not to be built now.
 
 ### How to ask
 
@@ -55,54 +97,101 @@ Ask **one question at a time** and wait for the answer. Use the question tool yo
 - Codex: `request_user_input`, with one question per call and at most 3 choices. Ask in the
   chat when more than one choice is allowed
 
-If there is no such tool, or it fails, ask in the chat: one question per message, the choices
-as a numbered list, and the line "Reply with a number or your own words". Then end your turn.
+If there is no such tool, or it fails, ask in the chat: one question per message, the
+choices as a numbered list, and the line "Reply with a number or your own words". Then end
+your turn.
 
-If the user closes a question without answering, ask in one line whether to go on with your
+Every card has a header of at most 12 characters, one short question in plain words, and 2
+to 4 choices that really differ, each with a short reason. Put the one you would choose
+first and start its label with "(Recommended) ", on every card. If only the user can know
+the answer, that is the one that helps most people with this request. Allow several choices
+when more than one can be true. Never add "Other" or "Something else": the tools have that
+already.
+
+The question about examples is also the question about style: the first choice is always
+"(Recommended) I'll add examples", and the others are real styles that fit. If the user
+picks it, write only this line and end your turn:
+
+Drop your screenshots, links, clips or samples here (or reply "skip"), and I'll continue.
+
+If they skip, ask which feel fits, with real styles as choices. Otherwise study what they
+send. Name what to take over from each one: layout, type, colour, motion, tone or structure.
+
+If the user closes a card without answering, ask in one line whether to go on with your
 recommended choices or stop.
-
-### Visual examples
-
-If the result is something people look at, such as a website, an app, a design or an
-animation, and the user gave no examples yet, make one question about the look. Its first
-choice is "(Recommended) Yes, I will add examples", and the others are real styles that fit
-the subject. Skip this for small fixes.
-
-If the user picks that first choice, write only this line and end your turn:
-
-Drop your screenshots, clips or links here (or reply "skip"), and I'll continue.
-
-Look at what they send, then go on with the next question.
 
 ## 3. Write the prompt
 
-Write it as a brief for an expert who has not seen this chat. Use short headings that fit the
-request:
+Write for a capable AI that has not seen this chat. Say **what** must be true at the end,
+what matters most, what is off limits and what good looks like. Leave the **how** to that
+AI, unless the user chose it.
 
-- **Goal:** the result, who it is for, and why
-- **Context:** what exists already, with real file names if there are any
-- **Requirements:** concrete and checkable
-- **Limits:** what not to do or change
-- **Done when:** how to check that the result is right
+Pick the shape that fits the work. Leave out parts that have nothing to say, mix shapes if
+the work is mixed, and use short Markdown headings or XML tags.
 
-For a website, an app or another large build, also describe:
+**Code, bug or feature**
+1. Context: what exists, the real files, the conventions to follow, and the cause of the bug
+   if you found it
+2. Outcome: the behaviour that must be true afterwards
+3. Limits: what must not change, and what is out of scope
+4. Acceptance: checks that pass or fail, such as exact commands, edge cases with input and
+   expected result, or steps in the browser
 
-- every page or screen from top to bottom, with its main button
-- every feature step by step, and what happens when something is empty or goes wrong
-- the look: colours with hex codes, named fonts, the kind of pictures and the motion. If the
-  user gave examples, those decide the look: describe what to take over from each one
-- phones and accessibility
+**Website, app or interface**
+1. Audience and the one journey that matters most
+2. Visual direction: what to take over from the examples, the feel in concrete terms, and
+   what it must not look like. Give colour codes or font names only if they come from the
+   user, their examples or the project. Otherwise write `[AI discretion]` with the feel to
+   aim for
+3. Core features, and which data is real and which is a placeholder
+4. Checks: the main journey on a phone and on a desktop, and what happens when something is
+   empty or wrong
 
-Match the length to the request: a few lines for a small fix, 400 to 800 words for a large
-build. Be specific. Words like "modern" or "user-friendly" say nothing, so write what they
-mean here. Never put in a choice that the user saw but did not pick. List what you assumed.
-If two answers cannot work together, choose the smallest change that works and say so.
+**Text, marketing or message**
+1. Reader, and what they should do or feel after reading
+2. Key points and facts, with gaps marked as `[fill in: ...]`
+3. Voice: the sample or writer to follow, and the phrases and clichés to avoid
+4. Format, structure and length
 
-End the prompt with the user's original request, word for word, and their answers. If
-anything above contradicts those, the user's words win.
+**Plan, decision, research or personal goal**
+1. Starting point: the real situation, limits and numbers, and which ones are unknown
+2. What to weigh: the criteria and the trade-offs
+3. What to deliver: concrete options with a recommendation, the blind spots, and next steps
+   with a date or an amount. Ask for no general advice that fits everyone
 
-## 4. Do it
+Rules for every shape:
 
-First show the prompt in a code block, before you change anything. Then carry it out
-completely in the same turn, using the images and links from this chat. Do not wait for
-approval.
+- **Only what is true.** Never invent requirements, facts or design choices, and never put
+  in a choice that the user saw but did not pick.
+- **Open on purpose.** Mark what you leave open as `[AI discretion]`, or list it under
+  "Assumptions" if the user might want to correct it.
+- **As short as it can be.** Every line must change what the AI does. A small fix takes a
+  few lines. A large build rarely needs more than one page.
+- **Complete on its own.** It must also work when pasted into another AI. If it depends on
+  images from this chat, describe what matters in them and say that they must be attached.
+
+End with the heading "Original request": the user's request word for word, then their
+answers in short, and the line "If anything above contradicts this, this wins."
+
+### Check it before you show it
+
+1. Can every requirement be checked: by a command or a visible result for code, by a clear
+   yes or no for other work?
+2. Did I invent anything, or lose a number, name or limit that the user gave?
+3. Which words can go? Cut fillers such as "modern", "clean", "robust" and "seamless", or
+   replace them with what they mean here.
+4. Is the original request at the end, word for word?
+
+Fix what fails, without mentioning this check.
+
+## 4. Do the work
+
+Send a message now with the line "Here is the prompt I'm working from:" and the whole prompt
+in one code block. If it contains code blocks itself, use four backticks around it.
+
+Then carry it out in the same turn, using the images and links from this chat. Do not wait
+for approval. Go through the checks in the prompt before you say it is done.
+
+Your last message has two parts: what you did and how you checked it, and then the heading
+"Prompt used" with the same prompt in a code block. Leave out the second part only if the
+prompt is longer than 40 lines and really stands in an earlier message.
